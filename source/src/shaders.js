@@ -538,11 +538,7 @@ fn animActor(i: VI) -> vec3f {
         p = rotY(p, vec3f(.45, -.05, sign(q0.z) * .22), sign(q0.z) * (.03 + ef * 1.15 * st));
       }
       p = mix(p, rotY(p, vec3f(.6, .05, 0.), lyaw * .5), ss(.6, .95, q0.x));
-      if (man > .5) {   // twisting, rolling or looping: the spine curls (poses 4 and 5 sideways with a twist, 6 up through the belly) and the flippers stay tucked
-        let bend = r / .99; let sx = clamp(q0.x, -1., 1.); let dn = select(1., -1., pose > 4.5 && pose < 5.5);
-        if (pose > 5.5) { p = rotZ(p, vec3f(0.), bend * 1.1 * sx); }
-        else { p = rotY(p, vec3f(0.), dn * bend * 1.0 * sx); p = rotX(p, vec3f(0.), -dn * bend * .9 * sx); }
-      }
+      if (man > .5) { p = rotZ(p, vec3f(0.), r / .99 * 1.1 * clamp(q0.x, -1., 1.)); }   // looping (pose 6): the spine curls up through the belly and the flippers stay tucked
     }
   }
   return p;

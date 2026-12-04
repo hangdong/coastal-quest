@@ -688,7 +688,7 @@ function emitCraft(a) {
 }
 // ---------------------------------------------------------------- roles: swim as yourself, or be a sea lion, a gull or the lifeguard
 // T changes role, V swaps between the chase camera and the animal's own eyes, B calls: a bark, a squawk, or the lifeguard's warning.
-const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite  ·  Z / X roll  ·  C corkscrew  ·  F loop', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt  ·  Z / X roll  ·  C corkscrew  ·  F loop', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
+const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite  ·  F loop', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt  ·  F loop', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
 var STORY = { on: false, card: false, calls: 0, follow: false, flash: false, tgt: null, hum: { x: 0, z: 0 }, ch: -1, free: false };
 let ROLE = 0, TPV = true, swapped = false, score = 0, callCd = 0, callT = 0, fishCaught = 0, pinched = 0;
 const PL = new Float64Array(3), EY = new Float64Array(3), DV = new Float64Array(7);
@@ -737,7 +737,7 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
       }
     }
     A.idle = A.mv ? 0 : A.idle + dt; A.alert += ((A.mv || A.idle < 6 ? 0.9 : 0.1) - A.alert) * min(1, dt * 2.5);
-    A.ph += A.mv * 5.5 * dt; A.roll = 0; A.loopA = A.loopU = A.spinU = A.rollV = A.mn = A.bend = 0;
+    A.ph += A.mv * 5.5 * dt; A.roll = 0; A.loopA = A.loopU = A.mn = A.bend = 0;
     if (ground(A.x, 2, A.z) < -0.65) { A.mode = 1; A.y = -0.35; }
     F[CX] = A.x; F[CY] = A.y + 0.9; F[CZ] = A.z;
   } else { // swimming: fast and free, rowing with the fore flippers
@@ -752,26 +752,15 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
       A.vp = (A.vp || 0) + (atan2(A.vy, max(hs, 1.5)) - (A.vp || 0)) * min(1, dt * 2); A.pitch += (A.vp - A.pitch) * min(1, dt * 2.5); A.mv = hs; A.ph += dt * (2.5 + hs * 1.2);
     }
     // a sea lion's spine is free: it can roll over (hold Z / X), corkscrew (C) or loop (F) without losing speed
-    // Every move eases in and out, and the whole spine joins in: the body curls (A.bend) while it turns over, the fore flippers tucked in.
+    // a sea lion's spine is free: a loop (F) is a forward somersault on a circle, eased in and out, the body curling up through the top
     const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10); A.mn = 0; A.bend = 0;
-    if (A.spinU > 0) {          // corkscrew: one full roll, the body curling into a gentle spiral
-      A.spinU += dt / 1.9; const u = min(A.spinU, 1); A.roll = A.roll0 + A.spinDir * TAU * ease(u); A.mn = A.spinDir > 0 ? 4 : 5; A.bend = 0.55 * sin(PI * u);
-      A.vx += cos(A.hd) * dt * 0.8; A.vz += sin(A.hd) * dt * 0.8; if (A.spinU >= 1) { A.spinU = 0; A.roll = A.roll0 + A.spinDir * TAU; }
-    } else if (A.loopU > 0) {   // loop: a forward somersault on a circle, the body curled up through the top
-      A.loopU += dt / 2.3; const u = min(A.loopU, 1); A.loopA = TAU * ease(u); A.mn = 6; A.bend = 0.7 * sin(PI * u); if (A.loopU >= 1) { A.loopU = 0; A.loopA = 0; }
-    } else {                    // rolling by hand: the roll speeds up and slows down, the body curls a little into it, and it rights itself when let go
-      A.rollV = (A.rollV || 0) + ((kx - kz) * 2.4 - (A.rollV || 0)) * min(1, dt * 2.2); A.roll += A.rollV * dt;
-      if (kx === kz && abs(A.rollV) < 0.6) A.roll += (round(A.roll / TAU) * TAU - A.roll) * min(1, dt * 1.1);
-      if (abs(A.rollV) > 0.15) { A.mn = A.rollV > 0 ? 4 : 5; A.bend = min(0.45, abs(A.rollV) / 2.4 * 0.45); }
-    }
-    if (!(A.spinU > 0) && abs(A.roll) > TAU * 4) A.roll %= TAU;
+    if (A.loopU > 0) { A.loopU += dt / 2.3; const u = min(A.loopU, 1); A.loopA = TAU * ease(u); A.mn = 6; A.bend = 0.7 * sin(PI * u); if (A.loopU >= 1) { A.loopU = 0; A.loopA = 0; } }
     F[CX] = A.x; F[CY] = A.y; F[CZ] = A.z;
   }
 }
-function doSpin(kind) {
-  if ((ROLE !== 1 && ROLE !== 6) || AV.mode !== 1) return;
-  if (AV.spinU > 0 || AV.loopU > 0) return;
-  if (kind === 1) { AV.spinU = 0.001; AV.roll0 = round(AV.roll / TAU) * TAU; AV.spinDir = kx - kz < 0 ? -1 : 1; } else AV.loopU = 0.001;
+function doLoop() {
+  if ((ROLE !== 1 && ROLE !== 6) || AV.mode !== 1 || AV.loopU > 0) return;
+  AV.loopU = 0.001;
 }
 function lookMove(dt, yaw, pitch) {
   const fast = ks || tN > 1, mf = tId >= 0 && !TOUCHUI ? 0.7 : kf - kb, mr = kr - kl;
@@ -1433,7 +1422,7 @@ if (hasTS) {
 
 // ---------------------------------------------------------------- frame
 let hud = false;
-let kz = 0, kx = 0, kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
+let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
 const TANH = 0.6, NEAR = 0.1, EXPO = 0.62, RAYS = 0.54;
 var AIREXP = 0.336;   // brightness above the water; ?tune lets [ and ] change it
 const submitList = [null];
@@ -1637,7 +1626,7 @@ function frame(now) {
   F[TIME] += dt;
   if (swapped) { F[CX] = EY[0]; F[CY] = EY[1]; F[CZ] = EY[2]; swapped = false; }
   callCd -= dt; callT -= dt;
-  if (STORY.card) { kz = kx = kf = kb = kl = kr = ku = kd = 0; mdx = mdy = 0; }
+  if (STORY.card) { kf = kb = kl = kr = ku = kd = 0; mdx = mdy = 0; }
   {
     // touch: holding the finger away from where it went down keeps turning, like a joystick
     if (tId >= 0) {
@@ -1751,7 +1740,6 @@ const key = (e, v) => {
   if (v && !e.repeat && (e.code === 'Enter' || e.code === 'Space')) { if (STORY.card) { closeCard(); return; } if (STORY.done) { advanceStory(); return; } }
   switch (e.code) {
     case 'KeyW': kf = v; break; case 'KeyS': kb = v; break; case 'KeyA': kl = v; break; case 'KeyD': kr = v; break;
-    case 'KeyZ': kz = v; break; case 'KeyX': kx = v; break;
     case 'KeyE': ku = v; if (v && !e.repeat && ROLE === 5) AV.digT = AV.digT ? 0 : 1; if (v && !e.repeat && ROLE === 1 && AV.mode === 0 && !(AV.chg > 0)) { AV.chg = 1.6; if (BARK) BARK(0, 0.8, 1); } break; case 'KeyQ': kd = v; break; case 'ShiftLeft': case 'ShiftRight': ks = v; break;
     default: if (v && !e.repeat) {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
@@ -1760,7 +1748,7 @@ const key = (e, v) => {
       else if (e.code === 'KeyT') { if (!STORY.on) setRole((ROLE + 1) % ROLES.length); }
       else if (e.code === 'KeyV') { if (ROLE) TPV = !TPV; }
       else if (e.code === 'KeyB') doCall();
-      else if (e.code === 'KeyC') doSpin(1); else if (e.code === 'KeyF') doSpin(2);
+      else if (e.code === 'KeyF') doLoop();
       else if (e.code === 'KeyP') doPoop();
       else if (e.code === 'Escape') ui(true);
       else if (e.code >= 'Digit1' && e.code <= 'Digit8') { if (STORY.on) return; if (ROLE) setRole(0); vpI = e.code.charCodeAt(5) - 49; lookAt(...POSES[vpI]); }
@@ -1790,10 +1778,10 @@ tbOn(TB[2], () => { if (ROLE) TPV = !TPV; });
 tbOn(TB[3], () => doCall());
 tbOn(TB[5], () => doPoop());
 tbOn(TB[6], () => setMap((mapMode + 1) % 3));
-tbOn(TB[7], () => doSpin(1));
+tbOn(TB[7], () => doLoop());
 tbOn(TB[4], () => { key({ code: 'KeyE', repeat: false }, 1); const up = () => { key({ code: 'KeyE' }, 0); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
 tbUpdate();
-const release = () => { kz = kx = kf = kb = kl = kr = ku = kd = ks = 0; $('dS').className = ''; tId = -1; tN = 0; };
+const release = () => { kf = kb = kl = kr = ku = kd = ks = 0; $('dS').className = ''; tId = -1; tN = 0; };
 const capture = () => { sound(); if (TOUCHUI) return; const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => canvas.requestPointerLock()).catch(() => 0); };
 canvas.addEventListener('click', capture);
 addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } });
