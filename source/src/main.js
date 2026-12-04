@@ -737,7 +737,7 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
       }
     }
     A.idle = A.mv ? 0 : A.idle + dt; A.alert += ((A.mv || A.idle < 6 ? 0.9 : 0.1) - A.alert) * min(1, dt * 2.5);
-    A.ph += A.mv * 5.5 * dt; A.roll = 0; A.loopA = A.loopT = A.spinT = 0;
+    A.ph += A.mv * 5.5 * dt; A.roll = 0; A.loopA = A.loopU = A.spinU = A.rollV = A.mn = A.bend = 0;
     if (ground(A.x, 2, A.z) < -0.65) { A.mode = 1; A.y = -0.35; }
     F[CX] = A.x; F[CY] = A.y + 0.9; F[CZ] = A.z;
   } else { // swimming: fast and free, rowing with the fore flippers
@@ -747,22 +747,31 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
     const g0 = ground(nx, 2, nz);
     if (g0 > -0.3 && (mf > 0 || mr)) { A.mode = 0; A.y = g0; A.x = nx; A.z = nz; A.vx = A.vz = A.vy = 0; }
     else {
-      if (sdp(nx, ny, nz) > -0.05) { A.vx = A.vz = A.vy = 0; } else { A.x = nx; A.z = nz; if (g0 > -1e8 && ny < g0 + 0.4) ny = g0 + 0.4; A.y = ny > -0.12 ? -0.12 : ny < -50 ? -50 : ny; }
-      const hs = hypot(A.vx, A.vz); if (hs > 0.3) avTurn(atan2(A.vz, A.vx), 4, dt);
-      A.pitch += (atan2(A.vy, max(hs, 1)) - A.pitch) * min(1, dt * 4); A.mv = hs; A.ph += dt * (2.5 + hs * 1.2);
+      if (sdp(nx, ny, nz) > -0.05) { A.vx = A.vz = 0; A.vy *= 0.5; } else { A.x = nx; A.z = nz; if (g0 > -1e8 && ny < g0 + 0.4) { ny = g0 + 0.4; if (A.vy < 0) A.vy = 0; } if (ny > -0.12) { ny = -0.12; if (A.vy > 0) A.vy = 0; } A.y = ny < -50 ? -50 : ny; }
+      const hs = hypot(A.vx, A.vz); if (hs > 0.3) avTurn(atan2(A.vz, A.vx), 3, dt);
+      A.vp = (A.vp || 0) + (atan2(A.vy, max(hs, 1.5)) - (A.vp || 0)) * min(1, dt * 2); A.pitch += (A.vp - A.pitch) * min(1, dt * 2.5); A.mv = hs; A.ph += dt * (2.5 + hs * 1.2);
     }
     // a sea lion's spine is free: it can roll over (hold Z / X), corkscrew (C) or loop (F) without losing speed
-    if (A.spinT > 0) { A.spinT -= dt; A.roll += TAU / 1.2 * dt * A.spinDir; A.vx += cos(A.hd) * dt * 1.2; A.vz += sin(A.hd) * dt * 1.2; if (A.spinT <= 0) A.roll = round(A.roll / TAU) * TAU; }
-    else if (kx - kz) A.roll += (kx - kz) * 3.4 * dt;
-    else A.roll += (round(A.roll / TAU) * TAU - A.roll) * min(1, dt * 1.2);
-    if (abs(A.roll) > TAU * 4) A.roll %= TAU;
-    if (A.loopT > 0) { A.loopT -= dt; A.loopA += TAU / 1.5 * dt; if (A.loopT <= 0) A.loopA = 0; }
+    // Every move eases in and out, and the whole spine joins in: the body curls (A.bend) while it turns over, the fore flippers tucked in.
+    const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10); A.mn = 0; A.bend = 0;
+    if (A.spinU > 0) {          // corkscrew: one full roll, the body curling into a gentle spiral
+      A.spinU += dt / 1.9; const u = min(A.spinU, 1); A.roll = A.roll0 + A.spinDir * TAU * ease(u); A.mn = A.spinDir > 0 ? 4 : 5; A.bend = 0.55 * sin(PI * u);
+      A.vx += cos(A.hd) * dt * 0.8; A.vz += sin(A.hd) * dt * 0.8; if (A.spinU >= 1) { A.spinU = 0; A.roll = A.roll0 + A.spinDir * TAU; }
+    } else if (A.loopU > 0) {   // loop: a forward somersault on a circle, the body curled up through the top
+      A.loopU += dt / 2.3; const u = min(A.loopU, 1); A.loopA = TAU * ease(u); A.mn = 6; A.bend = 0.7 * sin(PI * u); if (A.loopU >= 1) { A.loopU = 0; A.loopA = 0; }
+    } else {                    // rolling by hand: the roll speeds up and slows down, the body curls a little into it, and it rights itself when let go
+      A.rollV = (A.rollV || 0) + ((kx - kz) * 2.4 - (A.rollV || 0)) * min(1, dt * 2.2); A.roll += A.rollV * dt;
+      if (kx === kz && abs(A.rollV) < 0.6) A.roll += (round(A.roll / TAU) * TAU - A.roll) * min(1, dt * 1.1);
+      if (abs(A.rollV) > 0.15) { A.mn = A.rollV > 0 ? 4 : 5; A.bend = min(0.45, abs(A.rollV) / 2.4 * 0.45); }
+    }
+    if (!(A.spinU > 0) && abs(A.roll) > TAU * 4) A.roll %= TAU;
     F[CX] = A.x; F[CY] = A.y; F[CZ] = A.z;
   }
 }
 function doSpin(kind) {
   if ((ROLE !== 1 && ROLE !== 6) || AV.mode !== 1) return;
-  if (kind === 1 && !(AV.spinT > 0)) { AV.spinT = 1.2; AV.spinDir = kx - kz < 0 ? -1 : 1; } else if (kind === 2 && !(AV.loopT > 0)) { AV.loopT = 1.5; AV.loopA = 0.001; }
+  if (AV.spinU > 0 || AV.loopU > 0) return;
+  if (kind === 1) { AV.spinU = 0.001; AV.roll0 = round(AV.roll / TAU) * TAU; AV.spinDir = kx - kz < 0 ? -1 : 1; } else AV.loopU = 0.001;
 }
 function lookMove(dt, yaw, pitch) {
   const fast = ks || tN > 1, mf = tId >= 0 && !TOUCHUI ? 0.7 : kf - kb, mr = kr - kl;
@@ -1075,10 +1084,10 @@ function emitAvatar() {
   const A = AV;
   if (ROLE === 1) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
-    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, A.pup ? 0.62 : 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), A.pup ? 0.55 : 1.1, 11); else emit(6, A.x, A.y, A.z, yaw, A.pitch + (A.loopA || 0), A.roll, A.pup ? 0.62 : 0.4, A.ph, 1 + min(1, A.mv / 5) * 0.99, A.pup ? 0.55 : 1.1, 11);
+    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, A.pup ? 0.62 : 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), A.pup ? 0.55 : 1.1, 11); else { const R = A.loopU > 0 ? (A.pup ? 0.6 : 1.2) : 0, la = A.loopA || 0; emit(6, A.x + cos(A.hd) * R * sin(la), A.y + R * (1 - cos(la)), A.z + sin(A.hd) * R * sin(la), yaw, A.pitch + la, A.roll, A.pup ? 0.62 : 0.4, A.ph, A.mn ? A.mn + A.bend * 0.99 : 1 + min(1, A.mv / 5) * 0.99, A.pup ? 0.55 : 1.1, 11); }
   } else if (ROLE === 6) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
-    if (A.mode === 0) emit(7, A.x, A.y + 0.1, A.z, yaw, 0, 0, 10.4, A.ph, 3 + (A.mv ? 0.99 : 0), 1.1, 11); else emit(7, A.x, A.y, A.z, yaw, A.pitch + (A.loopA || 0), A.roll, 10.4, A.ph, 1, 1.1, 11);
+    if (A.mode === 0) emit(7, A.x, A.y + 0.1, A.z, yaw, 0, 0, 10.4, A.ph, 3 + (A.mv ? 0.99 : 0), 1.1, 11); else { const R = A.loopU > 0 ? 1.1 : 0, la = A.loopA || 0; emit(7, A.x + cos(A.hd) * R * sin(la), A.y + R * (1 - cos(la)), A.z + sin(A.hd) * R * sin(la), yaw, A.pitch + la, A.roll, 10.4, A.ph, A.mn ? A.mn + A.bend * 0.99 : 1, 1.1, 11); }
   } else if (ROLE === 7) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
     emit(21, A.x, A.y, A.z, yaw, A.pitch, A.roll, 12.4, A.ph, min(1, A.mv / 7) * 0.99, 1.1, 11);

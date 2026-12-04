@@ -509,12 +509,12 @@ fn animActor(i: VI) -> vec3f {
       p.y += sin(ph + q0.x * 2.4) * .06 * da * ss(-1.2, -1.7, q0.x);
       if (abs(q0.z) > .12 && q0.y < -.08 && q0.x > .2 && q0.x < .65) { p = rotX(p, vec3f(.55, -.1, sign(q0.z) * .17), sign(q0.z) * sin(ph * .9) * .25); }
       p = mix(p, rotY(p, vec3f(.7, .05, 0.), lyaw * .35), ss(.7, 1.2, q0.x));
-    } else if (pose > 2.5) {   // a seal on land: it humps along on its belly, the head up, the short front flippers dragging
+    } else if (pose > 2.5 && pose < 3.5) {   // a seal on land: it humps along on its belly, the head up, the short front flippers dragging
       let mvs = r / .99;
       p.y += max(0., sin(ph - q0.x * 4.5)) * .07 * mvs; p.z += sin(ph - q0.x * 3.) * .03 * mvs;
       p = mix(p, rotZ(p, vec3f(.45, .04, 0.), .5), ss(.45, .8, q0.x));
       p = mix(p, rotY(p, vec3f(.6, .05, 0.), lyaw * .5), ss(.6, .95, q0.x));
-    } else if (pose < .5 || pose > 1.5) {
+    } else if (pose < .5 || (pose > 1.5 && pose < 3.5)) {
       let ag = step(1.5, pose); let lg = r / .99 * ag; let al = mix(alert, 1., ag); let rest = 1. - al;
       p.y *= mix(1., 1. + .03 * sin(t * 1.7 + sd * 30.), ss(.6, -.2, q0.x));
       // resting: the neck lowers, the fore flippers splay out and the chest settles; aggressive: the head lunges
@@ -530,14 +530,19 @@ fn animActor(i: VI) -> vec3f {
       }
       p = mix(p, rotY(p, vec3f(.55, .7, 0.), lyaw * .8), ss(.55, .9, q0.x));
     } else {
-      let seal = step(5., sd);
+      let seal = step(5., sd); let man = step(3.5, pose); let ef = (1. - man) * r / .99;
       p.z += sin(ph * .5 + q0.x * 2.) * mix(.012, .035, seal) * (.7 - q0.x);   // the body only flexes a little; the hind flippers trail together as a rudder
       if (seal > .5) { p.z += sin(ph * 1.3 + q0.x * 2.) * .16 * ss(-.5, -1.2, q0.x); }   // a seal swims with its hind flippers
       else if (step(.1, q0.x) * step(q0.x, .55) * step(.12, abs(q0.z)) > 0.) {   // a sea lion's thrust: the fore flippers stretch out and sweep back in a clap, then tuck against the body for the glide (r is how hard it swims)
         let sw = max(sin(ph * .9), 0.); let st = sw * sw;
-        p = rotY(p, vec3f(.45, -.05, sign(q0.z) * .22), sign(q0.z) * (.03 + r / .99 * 1.15 * st));
+        p = rotY(p, vec3f(.45, -.05, sign(q0.z) * .22), sign(q0.z) * (.03 + ef * 1.15 * st));
       }
       p = mix(p, rotY(p, vec3f(.6, .05, 0.), lyaw * .5), ss(.6, .95, q0.x));
+      if (man > .5) {   // twisting, rolling or looping: the spine curls (poses 4 and 5 sideways with a twist, 6 up through the belly) and the flippers stay tucked
+        let bend = r / .99; let sx = clamp(q0.x, -1., 1.); let dn = select(1., -1., pose > 4.5 && pose < 5.5);
+        if (pose > 5.5) { p = rotZ(p, vec3f(0.), bend * 1.1 * sx); }
+        else { p = rotY(p, vec3f(0.), dn * bend * 1.0 * sx); p = rotX(p, vec3f(0.), -dn * bend * .9 * sx); }
+      }
     }
   }
   return p;
