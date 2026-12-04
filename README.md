@@ -117,7 +117,7 @@ Some easy first tweaks:
 
 ## Story mode: My Journey to The Cove
 
-Pick **Story mode** in the menu for a story written by Anna, Avery, Heidi and Lily, played in eleven short chapters as eleven different animals. A card tells each part in the animal's own words (Enter, Space or a tap carries on), the pink line at the top gives your goal with an arrow and the distance, and your target shows on the map (`N`).
+Pick **Story mode** in the menu for a story written by Anna, Avery, Heidi and Lily, played in eleven short scenes as eleven different animals. A card tells each part in the animal's own words (Enter, Space or a tap carries on), the pink line at the top gives your goal with an arrow and the distance, and your target shows on the map (`N`).
 
 1. **Mom sea lion**: on the beach with baby Henri, visitors crowd round with their flashing phones. When the little girl in green with her sparkly wand reaches out to pet you, bite her (`E`), then swim out to sea.
 2. **Mom**: in the calm sea a gull, a diving pelican, a leopard shark, a leaping dolphin and stingrays go by, until she realises she left her baby behind.
@@ -131,7 +131,7 @@ Pick **Story mode** in the menu for a story written by Anna, Avery, Heidi and Li
 10. **Seal**: chase after him and bark three times to call his mother.
 11. **Mama sea lion**: swim to Henri and call him: the family is back together.
 
-Free play is still there: the other button, with every animal and viewpoint. `?chapter=N` in the address starts the story at chapter N.
+Free play is still there: the other button, with every animal and viewpoint. `?scene=N` in the address starts the story at scene N.
 
 ## Credits
 

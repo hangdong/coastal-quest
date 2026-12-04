@@ -1,7 +1,7 @@
 // ============================================================================
 // story mode: "My Journey to The Cove" (by Anna, Avery, Heidi and Lily)
-// Eleven short chapters, each played as a different animal, each with a goal. STORY itself (the state) lives in main.js; everything here is
-// the chapters, the story's own animals (NPCS) and the visitors' behaviour while the story is on.
+// Eleven short scenes, each played as a different animal, each with a goal. STORY itself (the state) lives in main.js; everything here is
+// the scenes (the CH array), the story's own animals (NPCS) and the visitors' behaviour while the story is on.
 // ============================================================================
 const NPCS = [], SCARD = $('sc'), SCT = $('sct'), SCP = $('scp'), OBJ = $('ob'), FLASH = $('fl');
 let HEN = null, SEALN = null, GULN = null, PELN = null, MOMN = null, GIRL = null, HUM = [], objT = 0, flT = 2;
@@ -79,7 +79,7 @@ const scatter = (fromX, fromZ, secs, after) => { for (const a of HUM.concat(GIRL
 function gather(T, flash) { STORY.hum = T; STORY.flash = !!flash; for (const a of HUM.concat(GIRL)) { a.sm = 2; a.st = 2; a.ft = 0; } }
 function homeHumans() { for (const a of HUM.concat(GIRL)) { a.sm = 0; a.x = a.hx; a.z = a.hz; a.y = ground(a.x, 6, a.z); a.st = 0; a.tm = 8 + a.seed * 10; a.ft = 0; } }
 
-// ---------------------------------------------------------------- the chapters
+// ---------------------------------------------------------------- the scenes
 const CH = [
   { who: "Mom sea lion", title: 'The beach',
     text: "One day, I, the sea lion, was lounging on the beach with my four-month-old baby, Henri. But humans kept approaching us with these strange, flashy devices. Then a small green human with a sparkly stick reached out her hand and tried to pet me!\n\nWASD move · E bite · mouse look",
@@ -183,14 +183,14 @@ const CH = [
 function labelMenu() { $('sm').textContent = STORY.on ? 'Resume story' : 'Story mode'; $('d').textContent = STORY.free ? 'Resume free play' : 'Free play'; }
 function startStory() {
   STORY.on = true; STORY.free = false; STORY.finale = false; HUM = ACT.filter((a) => a.k === 'V' && !a.girl); GIRL = ACT.find((a) => a.girl);
-  STORY.ch = (+new URLSearchParams(location.search).get('chapter') || 1) - 2; nextChapter(); labelMenu();
+  STORY.ch = (+new URLSearchParams(location.search).get('scene') || new URLSearchParams(location.search).get('chapter') || 1) - 2; nextChapter(); labelMenu();
 }
 function advanceStory() { if (STORY.done && STORY.on && !STORY.card) { STORY.done = false; nextChapter(); } }
 OBJ.addEventListener('pointerdown', (e) => { if (STORY.done) { e.preventDefault(); e.stopPropagation(); advanceStory(); } });
 function nextChapter() {
   STORY.done = false; OBJ.className = ''; STORY.ch++; if (STORY.ch >= CH.length) { endStory(); return; }
   const c = CH[STORY.ch]; STORY.who = c.who; STORY.st = 0; STORY.t = 0; STORY.calls = 0; STORY.tgt = null; STORY.obj = '';
-  c.setup(); roleHud(); showCard('Chapter ' + (STORY.ch + 1) + ' of ' + CH.length + ' · ' + c.who + ' — ' + c.title, c.text);
+  c.setup(); roleHud(); showCard('Scene ' + (STORY.ch + 1) + ' of ' + CH.length + ' · ' + c.who + ' — ' + c.title, c.text);
 }
 function endStory() {
   STORY.on = false; STORY.card = false; STORY.done = false; STORY.finale = false; STORY.follow = false; STORY.flash = false; STORY.tgt = null; SCARD.className = ''; OBJ.className = ''; AV.pup = false;
@@ -209,13 +209,13 @@ function storyFrame(dt) {
   }
   if (!STORY.card) {
     STORY.t += dt; const c = CH[STORY.ch];
-    if (c && !STORY.done && c.update(dt) && STORY.on) { // chapter complete: stay and explore as long as you like, Enter (or a tap on the pink line) goes on
-      STORY.done = true; STORY.tgt = null; STORY.obj = STORY.ch + 1 < CH.length ? 'Chapter complete! Explore as long as you like · press Enter (or tap here) for the next chapter' : 'The End';
+    if (c && !STORY.done && c.update(dt) && STORY.on) { // scene complete: stay and explore as long as you like, Enter (or a tap on the pink line) goes on
+      STORY.done = true; STORY.tgt = null; STORY.obj = STORY.ch + 1 < CH.length ? 'Scene complete! Explore as long as you like · press Enter (or tap here) for the next scene' : 'The End';
       if (CLICK) CLICK(0, 0.3);
     }
   }
   objT -= dt; if (objT < 0) {
-    objT = 0.2; let s = STORY.card ? '' : STORY.obj || '';   // the goal line waits until the chapter card is closed
+    objT = 0.2; let s = STORY.card ? '' : STORY.obj || '';   // the goal line waits until the scene card is closed
     if (s && STORY.tgt) { const dx = STORY.tgt.x - AV.x, dz = STORY.tgt.z - AV.z, r = (atan2(dx, -dz) - F[YAW] + 3 * TAU + PI / 8) % TAU; s += '  ' + '↑↗→↘↓↙←↖'[floor(r / (TAU / 8)) % 8] + ' ' + round(hypot(dx, dz)) + ' m'; }
     OBJ.textContent = s; OBJ.className = s ? (STORY.done ? 'on go' : 'on') : '';
   }
