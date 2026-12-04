@@ -3,7 +3,7 @@
 // Eleven short scenes, each played as a different animal, each with a goal. STORY itself (the state) lives in main.js; everything here is
 // the scenes (the CH array), the story's own animals (NPCS) and the visitors' behaviour while the story is on.
 // ============================================================================
-const NPCS = [], SCARD = $('sc'), SCT = $('sct'), SCP = $('scp'), OBJ = $('ob'), FLASH = $('fl');
+const NPCS = [], SCARD = $('sc'), SCT = $('sct'), SCP = $('scp'), OBJ = $('ob'), NEXT = $('nx'), FLASH = $('fl');
 let HEN = null, SEALN = null, GULN = null, PELN = null, MOMN = null, GIRL = null, HUM = [], objT = 0, flT = 2;
 
 // ---------------------------------------------------------------- small helpers
@@ -12,7 +12,9 @@ function placeAV(x, z, mode) { AV.x = x; AV.z = z; AV.mode = mode; AV.y = mode =
 const dAV = (n) => hypot(n.x - AV.x, n.z - AV.z);
 let narrT = 0;
 function narr(text, ms = 5000) { CAPT.textContent = text; CAPT.style.opacity = 1; clearTimeout(captT); captT = setTimeout(() => { CAPT.style.opacity = 0; }, ms); }
-function showCard(title, text) { SCT.textContent = title; SCP.textContent = text; SCARD.className = 'on'; STORY.card = true; release(); }
+// what to tell the player to press: a key on a keyboard, the name of the button on a touch screen
+const btn = (key, label) => TOUCHUI ? 'tap ' + label : key, callBtn = () => btn('B', TLAB[ROLE]);
+function showCard(title, text) { SCT.textContent = title; SCP.textContent = text; SCARD.querySelector('i').textContent = TOUCHUI ? 'Tap to continue' : 'Enter · Space · tap to continue'; SCARD.className = 'on'; STORY.card = true; release(); }
 function closeCard() { if (!STORY.card) return; STORY.card = false; objT = 0; SCARD.className = ''; if (STORY.finale) endStory(); }
 SCARD.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closeCard(); });
 canvas.addEventListener('click', () => { if (STORY.card) closeCard(); });
@@ -82,11 +84,11 @@ function homeHumans() { for (const a of HUM.concat(GIRL)) { a.sm = 0; a.x = a.hx
 // ---------------------------------------------------------------- the scenes
 const CH = [
   { who: "Mom sea lion", title: 'The beach',
-    text: "One day, I, the sea lion, was lounging on the beach with my four-month-old baby, Henri. But humans kept approaching us with these strange, flashy devices. Then a small green human with a sparkly stick reached out her hand and tried to pet me!\n\nWASD move · E bite · mouse look",
+    text: "One day, I, the sea lion, was lounging on the beach with my four-month-old baby, Henri. But humans kept approaching us with these strange, flashy devices. Then a small green human with a sparkly stick reached out her hand and tried to pet me!\n\n" + (TOUCHUI ? 'Direction pad to move · Charge button to bite · drag to look' : 'WASD move · E bite · mouse look'),
     setup() { setRole(1); AV.pup = false; homeHumans(); killNpcs(); placeAV(141, 16, 0); faceTo(150, 8); HEN = npc('pup', 139.3, 17.7, { mode: 0, alert: 0.3, hd: 0.5, seed: 0.62 }); gather(AV, true); GIRL.x = 149; GIRL.z = 12; GIRL.y = ground(149, 6, 12); STORY.tgt = null; STORY.obj = 'The humans are crowding in with their phones…'; },
     update() {
       const S = STORY;
-      if (S.st === 0 && hypot(GIRL.x - AV.x, GIRL.z - AV.z) < 2.8) { narr('The little girl in green reaches out her sparkly wand… to pet me!', 5500); S.obj = 'Bite her before she touches you! (E, close to her)'; S.st = 1; }
+      if (S.st === 0 && hypot(GIRL.x - AV.x, GIRL.z - AV.z) < 2.8) { narr('The little girl in green reaches out her sparkly wand… to pet me!', 5500); S.obj = 'Bite her before she touches you! (' + btn('E', 'Charge') + ', close to her)'; S.st = 1; }
       else if (S.st === 0 && GIRL.ft > 0) S.st = 1;
       if (S.st === 1 && GIRL.ft > 0) {
         S.st = 2; scatter(AV.x, AV.z, 2.5, 2); STORY.hum = HEN; GIRL.fl3 = 5; GIRL.after = 0; narr('I was so scared I bit her with all my might — and I swam, and swam, and swam.', 6000); S.obj = 'Swim away! Get out to the open sea (west)'; S.tgt = { x: 85, z: AV.z };
@@ -110,17 +112,17 @@ const CH = [
     update() { return AV.x < 112; } },
   { who: 'Mom sea lion', title: 'The long way back',
     text: "My trip back to the cove was a very annoying and long journey. First of all, these humans kept on following me, and I just helplessly kept on barking at them. Well, that did not help. Another annoying thing is this block they call a phone, stuck in my face all the time! But the most annoying thing was that I didn't know where to go: left or right, forward or backwards?",
-    setup() { setRole(1); AV.pup = false; killNpcs(); homeHumans(); placeAV(76, -4, 1); faceTo(100, -8); STORY.follow = true; STORY.flash = true; STORY.calls = 0; STORY.hum = { x: 140, z: 0 }; STORY.tgt = null; STORY.obj = 'Humans on boards and kayaks keep following you! Bark at them (B)'; },
+    setup() { setRole(1); AV.pup = false; killNpcs(); homeHumans(); placeAV(76, -4, 1); faceTo(100, -8); STORY.follow = true; STORY.flash = true; STORY.calls = 0; STORY.hum = { x: 140, z: 0 }; STORY.tgt = null; STORY.obj = 'Humans on boards and kayaks keep following you! Bark at them (' + callBtn() + ')'; },
     update() {
       const S = STORY;
-      if (S.st === 0 && S.calls >= 2) { narr("Barking didn't help. I just didn't know where to go… but suddenly I saw a seagull up ahead.", 5500); GULN = npc('gull', 108, -16, { mode: 1, sp: 5, hd: 1, ty: 12 }); S.tgt = GULN; S.obj = 'Swim to the seagull, he could look from above. Bark at him (B)'; S.st = 1; S.c0 = S.calls; }
+      if (S.st === 0 && S.calls >= 2) { narr("Barking didn't help. I just didn't know where to go… but suddenly I saw a seagull up ahead.", 5500); GULN = npc('gull', 108, -16, { mode: 1, sp: 5, hd: 1, ty: 12 }); S.tgt = GULN; S.obj = 'Swim to the seagull, he could look from above. Bark at him (' + callBtn() + ')'; S.st = 1; S.c0 = S.calls; }
       if (S.st === 1 && S.calls > S.c0 && dAV(GULN) < 9) { GULN.air = true; GULN.tx = 150; GULN.tz = -60; GULN.stop = 3; S.st = 2; S.t = 0; narr('I swam over and barked at him. He flapped away…', 4000); }
       if (S.st === 2) { if (S.t > 3) { STORY.follow = false; return true; } }
       return false;
     } },
   { who: 'Seagull', title: 'The pizza',
     text: "I gulped down the slice of pizza that this person gave me. It was delicious; meanwhile, the person who gave me the pizza was taking photos of me. I disliked it very much. They kept on sticking their weird blocky phone in my face. I was so scared of it I flew away. Later I saw the sea lion walking around the humans, and I thought I could help. So I flew down and landed next to it. Suddenly it started barking at me! I didn't know what that was about, so I flew away. Soon I saw a pelican and pooped on him to get his attention.",
-    setup() { setRole(2); killNpcs(); STORY.follow = false; STORY.flash = false; placeAV(128, -4, 2); AV.y = 11; AV.sp = 7; faceTo(100, -25); PELN = npc('pel', 100, -25, { air: true, ty: 12, mode: 2, orb: { cx: 98, cz: -28, a: 0, r: 14, dir: 1, sp: 5, fixed: true, flat: true }, fl: 0.8 }); STORY.tgt = PELN; STORY.obj = 'Find the pelican and get his attention: poop on him! (P)'; },
+    setup() { setRole(2); killNpcs(); STORY.follow = false; STORY.flash = false; placeAV(128, -4, 2); AV.y = 11; AV.sp = 7; faceTo(100, -25); PELN = npc('pel', 100, -25, { air: true, ty: 12, mode: 2, orb: { cx: 98, cz: -28, a: 0, r: 14, dir: 1, sp: 5, fixed: true, flat: true }, fl: 0.8 }); STORY.tgt = PELN; STORY.obj = 'Find the pelican and get his attention: poop on him! (' + btn('P', 'Poop') + ')'; },
     update() {
       for (const d of DROPS) if (hypot(d.x - PELN.x, d.z - PELN.z) < 2.4 && abs(d.y - PELN.y) < 2) { narr('Splat! Right on the pelican. Now he is paying attention!', 4500); if (CLICK) CLICK(0, 0.5); return true; }
       if (STORY.st === 0 && STORY.t > 8) { narr('Fly low over the water and drop it just above him…', 3500); STORY.st = 1; }
@@ -142,7 +144,7 @@ const CH = [
     update(dt) {
       const S = STORY;
       if (S.st < 2 && SEALN.mv === 0 && rnd() < dt * 0.4) { SEALN.tx = 108 + rr(-4, 4); SEALN.tz = 18 + rr(-4, 4); }
-      if (S.st === 0 && dAV(SEALN) < 9) { S.st = 1; S.c0 = S.calls; S.obj = 'Bark (B) and ask her to help find your baby'; }
+      if (S.st === 0 && dAV(SEALN) < 9) { S.st = 1; S.c0 = S.calls; S.obj = 'Bark (' + callBtn() + ') and ask her to help find your baby'; }
       if (S.st === 1 && S.calls > S.c0 && dAV(SEALN) < 10) { S.st = 2; S.t = 0; if (BARK) BARK(0, 0.5, 3); narr('I barked and asked if she could help me find my baby — and she barked back: yes!', 5500); SEALN.tx = 131; SEALN.tz = 14; SEALN.sp = 5; S.obj = ''; S.tgt = null; }
       return S.st === 2 && S.t > 4;
     } },
@@ -160,10 +162,10 @@ const CH = [
     update() { SEALN.tx = min(AV.x, 131); SEALN.tz = AV.z; if (STORY.st === 0 && dAV(SEALN) < 14) { narr('Is it my mommy? No! It is some big scary predator!', 4000); STORY.st = 1; } return AV.x > 141; } },
   { who: 'Seal', title: 'The chase',
     text: "Oh no! Henri is running away from me! Should I chase after him? Would that scare him too much? I don't know! Urgh! I'm just going to chase after him! … Great, he is going to the shore, back to the humans with the flashies. He almost gets to the shore, but I bark several times to get his mother to come.",
-    setup() { setRole(6); killNpcs(); homeHumans(); placeAV(131, 17, 1); faceTo(146, 20); HEN = npc('pup', 146, 20, { mode: 0, alert: 1 }); gather(HEN, true); STORY.calls = 0; STORY.tgt = HEN; STORY.obj = 'Henri is hiding among the humans! Bark (B) 3 times to call his mother (0 / 3)'; },
+    setup() { setRole(6); killNpcs(); homeHumans(); placeAV(131, 17, 1); faceTo(146, 20); HEN = npc('pup', 146, 20, { mode: 0, alert: 1 }); gather(HEN, true); STORY.calls = 0; STORY.tgt = HEN; STORY.obj = 'Henri is hiding among the humans! Bark (' + callBtn() + ') 3 times to call his mother (0 / 3)'; },
     update() {
       const S = STORY;
-      if (S.st === 0) { const c = min(S.calls, 3); S.obj = 'Henri is hiding among the humans! Bark (B) 3 times to call his mother (' + c + ' / 3)'; if (S.calls >= 3) { S.st = 1; S.t = 0; MOMN = npc('lion', 98, 14, { mode: 1, sp: 6, tx: 126, tz: 18, stop: 1 }); narr('I bark and bark… and she comes!', 4500); S.obj = 'Here comes his mother!'; S.tgt = MOMN; } }
+      if (S.st === 0) { const c = min(S.calls, 3); S.obj = 'Henri is hiding among the humans! Bark (' + callBtn() + ') 3 times to call his mother (' + c + ' / 3)'; if (S.calls >= 3) { S.st = 1; S.t = 0; MOMN = npc('lion', 98, 14, { mode: 1, sp: 6, tx: 126, tz: 18, stop: 1 }); narr('I bark and bark… and she comes!', 4500); S.obj = 'Here comes his mother!'; S.tgt = MOMN; } }
       return S.st === 1 && dAV(MOMN) < 7;
     } },
   { who: 'Mama sea lion', title: 'Together again',
@@ -171,7 +173,7 @@ const CH = [
     setup() { setRole(1); AV.pup = false; killNpcs(); homeHumans(); placeAV(112, 17, 1); faceTo(134, 18); SEALN = npc('seal', 133, 19, { mode: 1, stop: 5 }); HEN = npc('pup', 138.5, 18, { mode: 1, alert: 1 }); gather(HEN, true); STORY.calls = 0; STORY.tgt = HEN; STORY.obj = 'Swim to Henri!'; },
     update() {
       const S = STORY;
-      if (S.st === 0 && dAV(HEN) < 9) { S.st = 1; S.c0 = S.calls; S.obj = 'Call him: bark (B)!'; }
+      if (S.st === 0 && dAV(HEN) < 9) { S.st = 1; S.c0 = S.calls; S.obj = 'Call him: bark (' + callBtn() + ')!'; }
       if (S.st === 1 && S.calls > S.c0) { S.st = 2; if (BARK) BARK(0, 0.6, 0); HEN.tx = AV.x; HEN.tz = AV.z; HEN.sp = 3.5; HEN.stop = 1.3; narr('Soon he sees me and comes over!', 3500); S.obj = ''; }
       if (S.st === 2) { HEN.tx = AV.x; HEN.tz = AV.z; if (dAV(HEN) < 1.8) { S.st = 3; S.t = 0; if (BARK) { BARK(0, 0.5, 0); setTimeout(() => BARK && BARK(0, 0.3, 3), 400); } narr('We bark to each other and nuzzle our muzzles!', 5000); S.tgt = null; } }
       if (S.st === 3 && S.t > 5) { STORY.finale = true; showCard('The End', "If those ridiculously cruel humans wouldn't have been so horrible, I would never have lost him. Only if they could change…\n\nMy Journey to The Cove — by Anna, Avery, Heidi and Lily"); S.st = 4; }
@@ -187,13 +189,14 @@ function startStory() {
 }
 function advanceStory() { if (STORY.done && STORY.on && !STORY.card) { STORY.done = false; nextChapter(); } }
 OBJ.addEventListener('pointerdown', (e) => { if (STORY.done) { e.preventDefault(); e.stopPropagation(); advanceStory(); } });
+NEXT.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); advanceStory(); });
 function nextChapter() {
-  STORY.done = false; OBJ.className = ''; STORY.ch++; if (STORY.ch >= CH.length) { endStory(); return; }
+  STORY.done = false; OBJ.className = ''; NEXT.className = ''; STORY.ch++; if (STORY.ch >= CH.length) { endStory(); return; }
   const c = CH[STORY.ch]; STORY.who = c.who; STORY.st = 0; STORY.t = 0; STORY.calls = 0; STORY.tgt = null; STORY.obj = '';
   c.setup(); roleHud(); showCard('Scene ' + (STORY.ch + 1) + ' of ' + CH.length + ' · ' + c.who + ' — ' + c.title, c.text);
 }
 function endStory() {
-  STORY.on = false; STORY.card = false; STORY.done = false; STORY.finale = false; STORY.follow = false; STORY.flash = false; STORY.tgt = null; SCARD.className = ''; OBJ.className = ''; AV.pup = false;
+  STORY.on = false; STORY.card = false; STORY.done = false; STORY.finale = false; STORY.follow = false; STORY.flash = false; STORY.tgt = null; SCARD.className = ''; OBJ.className = ''; NEXT.className = ''; AV.pup = false;
   killNpcs(); if (HUM.length) homeHumans(); setRole(0); labelMenu();
 }
 function storyFrame(dt) {
@@ -210,14 +213,16 @@ function storyFrame(dt) {
   if (!STORY.card) {
     STORY.t += dt; const c = CH[STORY.ch];
     if (c && !STORY.done && c.update(dt) && STORY.on) { // scene complete: stay and explore as long as you like, Enter (or a tap on the pink line) goes on
-      STORY.done = true; STORY.tgt = null; STORY.obj = STORY.ch + 1 < CH.length ? 'Scene complete! Explore as long as you like · press Enter (or tap here) for the next scene' : 'The End';
+      STORY.done = true; STORY.tgt = null; STORY.obj = STORY.ch + 1 < CH.length ? 'Scene complete! Explore as long as you like · ' + (TOUCHUI ? 'tap here' : 'press Enter (or tap here)') + ' for the next scene' : 'The End';
       if (CLICK) CLICK(0, 0.3);
     }
   }
   objT -= dt; if (objT < 0) {
     objT = 0.2; let s = STORY.card ? '' : STORY.obj || '';   // the goal line waits until the scene card is closed
     if (s && STORY.tgt) { const dx = STORY.tgt.x - AV.x, dz = STORY.tgt.z - AV.z, r = (atan2(dx, -dz) - F[YAW] + 3 * TAU + PI / 8) % TAU; s += '  ' + '↑↗→↘↓↙←↖'[floor(r / (TAU / 8)) % 8] + ' ' + round(hypot(dx, dz)) + ' m'; }
+    if (TOUCHUI && STORY.done) s = '';   // on a touch screen the prompt to go on is at the bottom (NEXT)
     OBJ.textContent = s; OBJ.className = s ? (STORY.done ? 'on go' : 'on') : '';
+    NEXT.className = TOUCHUI && STORY.done && !STORY.card && STORY.ch + 1 < CH.length ? 'on' : '';
   }
 }
 function emitStory() { if (!STORY.on) return; for (const n of NPCS) emitNpc(n); }

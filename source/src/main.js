@@ -688,7 +688,7 @@ function emitCraft(a) {
 }
 // ---------------------------------------------------------------- roles: swim as yourself, or be a sea lion, a gull or the lifeguard
 // T changes role, V swaps between the chase camera and the animal's own eyes, B calls: a bark, a squawk, or the lifeguard's warning.
-const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite  ·  F loop', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt  ·  F loop', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
+const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite  ·  F loop', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'bark  ·  F loop', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
 var STORY = { on: false, card: false, calls: 0, follow: false, flash: false, tgt: null, hum: { x: 0, z: 0 }, ch: -1, free: false };
 let ROLE = 0, TPV = true, swapped = false, score = 0, callCd = 0, callT = 0, fishCaught = 0, pinched = 0;
 const PL = new Float64Array(3), EY = new Float64Array(3), DV = new Float64Array(7);
@@ -760,6 +760,8 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
 }
 function doLoop() {
   if ((ROLE !== 1 && ROLE !== 6) || AV.mode !== 1 || AV.loopU > 0) return;
+  const R = ROLE === 6 ? 1.1 : AV.pup ? 0.6 : 1.2;
+  if (AV.y + 2 * R > -0.15) { toast('Dive deeper first: a loop needs room above you'); return; }   // not at the surface
   AV.loopU = 0.001;
 }
 function lookMove(dt, yaw, pitch) {
@@ -1769,7 +1771,7 @@ if (TOUCHUI && !mob) { let dn = false; canvas.addEventListener('mousedown', () =
 // touch buttons: next viewpoint, next role, view, the animal's call (B) and its special action (E: charge, dig, take off)
 var vpI = 7;
 const TB = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => $('t' + i)), SPECIAL = { 1: 'Charge', 2: 'Take off', 4: 'Take off', 5: 'Dig' };
-const TLAB = ['', 'Bark', 'Squawk', 'Warn', 'Dive', 'Pinch', 'Grunt', 'Leap', 'Scan', 'Hide', 'Sprint'];
+const TLAB = ['', 'Bark', 'Squawk', 'Warn', 'Dive', 'Pinch', 'Bark', 'Leap', 'Scan', 'Hide', 'Sprint'];
 var tbUpdate = () => { TB[1].textContent = ROLE ? 'Role: ' + ROLES[ROLE] : 'Role'; TB[2].hidden = !ROLE; TB[3].hidden = !ROLE; TB[3].textContent = TLAB[ROLE]; TB[4].hidden = !SPECIAL[ROLE]; TB[4].textContent = SPECIAL[ROLE] || ''; TB[5].hidden = ROLE !== 2; TB[7].hidden = ROLE !== 1 && ROLE !== 6; };
 const tbOn = (b, f) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sound(); f(e); });
 tbOn(TB[0], () => { if (STORY.on) return; if (ROLE) setRole(0); vpI = (vpI + 1) % 8; lookAt(...POSES[vpI]); });

@@ -135,6 +135,10 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
 #sc h3 { margin: 0 0 .4em; font-size: 1.15em; letter-spacing: .06em; text-transform: uppercase; color: #7ff3ff; }
 #sc p { font-size: .9em; font-weight: 600; line-height: 1.55; white-space: pre-line; }
 #sc i { display: block; margin-top: .7em; font-size: .7em; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: #9fd8e2; }
+/* on a touch screen every "tap to continue" sits at the bottom, in reach of the thumbs */
+.tc #sc { bottom: .8em; z-index: 6; }
+#nx { position: absolute; left: 50%; bottom: .8em; transform: translateX(-50%); display: none; max-width: min(24em, 46vw); padding: .6em 1.1em; border-radius: 1.2em; background: #0b5a2df0; box-shadow: 0 0 0 2px #7dffa8, 0 .3em 1em #000a; font-size: .85em; text-align: center; cursor: pointer; z-index: 6; }
+#nx.on { display: block; }
 #fl { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
 #fl.on { opacity: .5; transition: none; }
 /* the overhead map: small in the corner or large in the middle (N or a tap on it) */
@@ -189,6 +193,7 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
 <canvas id=mp></canvas>
 <div id=fl></div>
 <div id=ob></div>
+<div id=nx>Scene complete! Explore as long as you like, or tap here to continue</div>
 <div id=sc><h3 id=sct></h3><p id=scp></p><i>Enter · Space · tap to continue</i></div>
 <pre id=i></pre>
 <script>

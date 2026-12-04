@@ -45,7 +45,7 @@ Nothing to install, and it works offline. It needs a browser with **WebGPU**. If
 | Play as another character | `T` cycles Swimmer → Sea lion → Gull → Lifeguard → Pelican → Crab → Seal → Dolphin → Leopard shark → Stingray → Kayaker |
 | Loop | As a sea lion or seal in the water: `F` does a loop, a forward somersault on a circle with the body curling up through the top (a touch screen has a Loop button). They swim with their fore flippers, which stretch out and sweep back in a clap and then tuck in for the glide, while the hind flippers trail together as a rudder |
 | Map | `N` cycles the overhead map: small in the corner → large → off (on a touch screen, tap the map or the Map button). It shows the sea floor depth, the beach and cliffs, the eight viewpoints, the sea lions, the lifeguard tower and where you are facing |
-| Call | `B`: bark (sea lion; `E` charges and bites), squawk (gull), warn the visitors away from the sea lions (lifeguard), plunge-dive for fish (pelican), pinch (crab; `E` digs the crab in or out of the sand), grunt (seal), leap out of the sea (dolphin), scan the sea floor (leopard shark), bury yourself in the sand (stingray), paddle hard (kayaker) |
+| Call | `B`: bark (sea lion; `E` charges and bites), squawk (gull), warn the visitors away from the sea lions (lifeguard), plunge-dive for fish (pelican), pinch (crab; `E` digs the crab in or out of the sand), bark (seal), leap out of the sea (dolphin), scan the sea floor (leopard shark), bury yourself in the sand (stingray), paddle hard (kayaker) |
 | Chase camera / own eyes | `V` (the animals and the lifeguard are shown from behind by default) |
 | Sound on / off | `M` (sound starts when you dive in) |
 | Performance stats | `H` |
