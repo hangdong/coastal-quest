@@ -531,9 +531,12 @@ fn animActor(i: VI) -> vec3f {
       p = mix(p, rotY(p, vec3f(.55, .7, 0.), lyaw * .8), ss(.55, .9, q0.x));
     } else {
       let seal = step(5., sd);
-      p.z += sin(ph + q0.x * 3.) * mix(.03, .035, seal) * (.7 - q0.x);   // a sea lion's thrust is its fore flippers: the body only flexes a little
+      p.z += sin(ph * .5 + q0.x * 2.) * mix(.012, .035, seal) * (.7 - q0.x);   // the body only flexes a little; the hind flippers trail together as a rudder
       if (seal > .5) { p.z += sin(ph * 1.3 + q0.x * 2.) * .16 * ss(-.5, -1.2, q0.x); }   // a seal swims with its hind flippers
-      else if (step(.1, q0.x) * step(q0.x, .55) * step(.12, abs(q0.z)) > 0.) { p = rotY(p, vec3f(.45, -.05, sign(q0.z) * .22), -sign(q0.z) * sin(ph * .9) * .55); }   // a sea lion rows with its fore flippers
+      else if (step(.1, q0.x) * step(q0.x, .55) * step(.12, abs(q0.z)) > 0.) {   // a sea lion's thrust: the fore flippers stretch out and sweep back in a clap, then tuck against the body for the glide (r is how hard it swims)
+        let sw = max(sin(ph * .9), 0.); let st = sw * sw;
+        p = rotY(p, vec3f(.45, -.05, sign(q0.z) * .22), sign(q0.z) * (.03 + r / .99 * 1.15 * st));
+      }
       p = mix(p, rotY(p, vec3f(.6, .05, 0.), lyaw * .5), ss(.6, .95, q0.x));
     }
   }

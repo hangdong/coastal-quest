@@ -688,7 +688,7 @@ function emitCraft(a) {
 }
 // ---------------------------------------------------------------- roles: swim as yourself, or be a sea lion, a gull or the lifeguard
 // T changes role, V swaps between the chase camera and the animal's own eyes, B calls: a bark, a squawk, or the lifeguard's warning.
-const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
+const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite  ·  Z / X roll  ·  C corkscrew  ·  F loop', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt  ·  Z / X roll  ·  C corkscrew  ·  F loop', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
 var STORY = { on: false, card: false, calls: 0, follow: false, flash: false, tgt: null, hum: { x: 0, z: 0 }, ch: -1, free: false };
 let ROLE = 0, TPV = true, swapped = false, score = 0, callCd = 0, callT = 0, fishCaught = 0, pinched = 0;
 const PL = new Float64Array(3), EY = new Float64Array(3), DV = new Float64Array(7);
@@ -737,7 +737,7 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
       }
     }
     A.idle = A.mv ? 0 : A.idle + dt; A.alert += ((A.mv || A.idle < 6 ? 0.9 : 0.1) - A.alert) * min(1, dt * 2.5);
-    A.ph += A.mv * 5.5 * dt;
+    A.ph += A.mv * 5.5 * dt; A.roll = 0; A.loopA = A.loopT = A.spinT = 0;
     if (ground(A.x, 2, A.z) < -0.65) { A.mode = 1; A.y = -0.35; }
     F[CX] = A.x; F[CY] = A.y + 0.9; F[CZ] = A.z;
   } else { // swimming: fast and free, rowing with the fore flippers
@@ -751,8 +751,18 @@ function lionMove(dt, yaw, pitch, mf, mr, fast) {
       const hs = hypot(A.vx, A.vz); if (hs > 0.3) avTurn(atan2(A.vz, A.vx), 4, dt);
       A.pitch += (atan2(A.vy, max(hs, 1)) - A.pitch) * min(1, dt * 4); A.mv = hs; A.ph += dt * (2.5 + hs * 1.2);
     }
+    // a sea lion's spine is free: it can roll over (hold Z / X), corkscrew (C) or loop (F) without losing speed
+    if (A.spinT > 0) { A.spinT -= dt; A.roll += TAU / 1.2 * dt * A.spinDir; A.vx += cos(A.hd) * dt * 1.2; A.vz += sin(A.hd) * dt * 1.2; if (A.spinT <= 0) A.roll = round(A.roll / TAU) * TAU; }
+    else if (kx - kz) A.roll += (kx - kz) * 3.4 * dt;
+    else A.roll += (round(A.roll / TAU) * TAU - A.roll) * min(1, dt * 1.2);
+    if (abs(A.roll) > TAU * 4) A.roll %= TAU;
+    if (A.loopT > 0) { A.loopT -= dt; A.loopA += TAU / 1.5 * dt; if (A.loopT <= 0) A.loopA = 0; }
     F[CX] = A.x; F[CY] = A.y; F[CZ] = A.z;
   }
+}
+function doSpin(kind) {
+  if ((ROLE !== 1 && ROLE !== 6) || AV.mode !== 1) return;
+  if (kind === 1 && !(AV.spinT > 0)) { AV.spinT = 1.2; AV.spinDir = kx - kz < 0 ? -1 : 1; } else if (kind === 2 && !(AV.loopT > 0)) { AV.loopT = 1.5; AV.loopA = 0.001; }
 }
 function lookMove(dt, yaw, pitch) {
   const fast = ks || tN > 1, mf = tId >= 0 && !TOUCHUI ? 0.7 : kf - kb, mr = kr - kl;
@@ -1065,10 +1075,10 @@ function emitAvatar() {
   const A = AV;
   if (ROLE === 1) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
-    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, A.pup ? 0.62 : 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), A.pup ? 0.55 : 1.1, 11); else emit(6, A.x, A.y, A.z, yaw, A.pitch, 0, A.pup ? 0.62 : 0.4, A.ph, 1, A.pup ? 0.55 : 1.1, 11);
+    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, A.pup ? 0.62 : 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), A.pup ? 0.55 : 1.1, 11); else emit(6, A.x, A.y, A.z, yaw, A.pitch + (A.loopA || 0), A.roll, A.pup ? 0.62 : 0.4, A.ph, 1 + min(1, A.mv / 5) * 0.99, A.pup ? 0.55 : 1.1, 11);
   } else if (ROLE === 6) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
-    if (A.mode === 0) emit(7, A.x, A.y + 0.1, A.z, yaw, 0, 0, 10.4, A.ph, 3 + (A.mv ? 0.99 : 0), 1.1, 11); else emit(7, A.x, A.y, A.z, yaw, A.pitch, 0, 10.4, A.ph, 1, 1.1, 11);
+    if (A.mode === 0) emit(7, A.x, A.y + 0.1, A.z, yaw, 0, 0, 10.4, A.ph, 3 + (A.mv ? 0.99 : 0), 1.1, 11); else emit(7, A.x, A.y, A.z, yaw, A.pitch + (A.loopA || 0), A.roll, 10.4, A.ph, 1, 1.1, 11);
   } else if (ROLE === 7) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
     emit(21, A.x, A.y, A.z, yaw, A.pitch, A.roll, 12.4, A.ph, min(1, A.mv / 7) * 0.99, 1.1, 11);
@@ -1307,7 +1317,7 @@ function updateActors(dt) {
     if (k === 'P' || k === 'V') { f[o + 4] = 0; f[o + 5] = sin(a.yaw * 0.5); f[o + 6] = 0; f[o + 7] = cos(a.yaw * 0.5); } else setQ(f, o, a.yaw, k === 'S' || k === 'E' || k === 'G' ? a.pitch : 0, k === 'G' ? a.roll : 0);
     f[o] = a.x; f[o + 1] = a.y + (k === 'P' && a.st === 0 && a.pose === a.hpose ? a.lift : 0); f[o + 2] = a.z; f[o + 3] = a.sc;
     f[o + 8] = k === 'P' || k === 'N' || k === 'V' ? 10 : k === 'G' ? 13 : k === 'C' ? 14 : 11; f[o + 9] = a.seed; f[o + 10] = a.ph;
-    f[o + 11] = k === 'P' ? a.pose + a.amt * 0.99 : k === 'V' ? a.amt * 0.99 : k === 'N' ? 4 + a.amt * 0.99 : k === 'L' ? (a.st >= 3 ? 2 + a.lg * 0.99 : a.amt * 0.49 + (a.mv ? 0.5 : 0)) : k === 'G' ? (a.st >= 2 ? 1 + a.amt * 0.99 : a.pk * 0.49 + (a.mv ? 0.5 : 0)) : k === 'C' ? a.pose + a.amt * 0.99 : 1;
+    f[o + 11] = k === 'P' ? a.pose + a.amt * 0.99 : k === 'V' ? a.amt * 0.99 : k === 'N' ? 4 + a.amt * 0.99 : k === 'L' ? (a.st >= 3 ? 2 + a.lg * 0.99 : a.amt * 0.49 + (a.mv ? 0.5 : 0)) : k === 'G' ? (a.st >= 2 ? 1 + a.amt * 0.99 : a.pk * 0.49 + (a.mv ? 0.5 : 0)) : k === 'C' ? a.pose + a.amt * 0.99 : k === 'S' ? 1.6 : 1;
     if (a.girl) emitWand(a);
   }
   emitNest(); emitPoop(dt); emitAvatar(); emitPrey(dt); emitBPrey(dt); emitStory(dt); updBaby(dt); emitSplashes(dt); addBlobs();
@@ -1414,7 +1424,7 @@ if (hasTS) {
 
 // ---------------------------------------------------------------- frame
 let hud = false;
-let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
+let kz = 0, kx = 0, kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
 const TANH = 0.6, NEAR = 0.1, EXPO = 0.62, RAYS = 0.54;
 var AIREXP = 0.336;   // brightness above the water; ?tune lets [ and ] change it
 const submitList = [null];
@@ -1618,7 +1628,7 @@ function frame(now) {
   F[TIME] += dt;
   if (swapped) { F[CX] = EY[0]; F[CY] = EY[1]; F[CZ] = EY[2]; swapped = false; }
   callCd -= dt; callT -= dt;
-  if (STORY.card) { kf = kb = kl = kr = ku = kd = 0; mdx = mdy = 0; }
+  if (STORY.card) { kz = kx = kf = kb = kl = kr = ku = kd = 0; mdx = mdy = 0; }
   {
     // touch: holding the finger away from where it went down keeps turning, like a joystick
     if (tId >= 0) {
@@ -1732,6 +1742,7 @@ const key = (e, v) => {
   if (v && !e.repeat && (e.code === 'Enter' || e.code === 'Space')) { if (STORY.card) { closeCard(); return; } if (STORY.done) { advanceStory(); return; } }
   switch (e.code) {
     case 'KeyW': kf = v; break; case 'KeyS': kb = v; break; case 'KeyA': kl = v; break; case 'KeyD': kr = v; break;
+    case 'KeyZ': kz = v; break; case 'KeyX': kx = v; break;
     case 'KeyE': ku = v; if (v && !e.repeat && ROLE === 5) AV.digT = AV.digT ? 0 : 1; if (v && !e.repeat && ROLE === 1 && AV.mode === 0 && !(AV.chg > 0)) { AV.chg = 1.6; if (BARK) BARK(0, 0.8, 1); } break; case 'KeyQ': kd = v; break; case 'ShiftLeft': case 'ShiftRight': ks = v; break;
     default: if (v && !e.repeat) {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
@@ -1740,6 +1751,7 @@ const key = (e, v) => {
       else if (e.code === 'KeyT') { if (!STORY.on) setRole((ROLE + 1) % ROLES.length); }
       else if (e.code === 'KeyV') { if (ROLE) TPV = !TPV; }
       else if (e.code === 'KeyB') doCall();
+      else if (e.code === 'KeyC') doSpin(1); else if (e.code === 'KeyF') doSpin(2);
       else if (e.code === 'KeyP') doPoop();
       else if (e.code === 'Escape') ui(true);
       else if (e.code >= 'Digit1' && e.code <= 'Digit8') { if (STORY.on) return; if (ROLE) setRole(0); vpI = e.code.charCodeAt(5) - 49; lookAt(...POSES[vpI]); }
@@ -1759,9 +1771,9 @@ $('dS').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropa
 if (TOUCHUI && !mob) { let dn = false; canvas.addEventListener('mousedown', () => { dn = true; }); addEventListener('mouseup', () => { dn = false; }); addEventListener('mousemove', (e) => { if (dn) { mdx += e.movementX; mdy += e.movementY; } }); }
 // touch buttons: next viewpoint, next role, view, the animal's call (B) and its special action (E: charge, dig, take off)
 var vpI = 7;
-const TB = [1, 2, 3, 4, 5, 6, 7].map((i) => $('t' + i)), SPECIAL = { 1: 'Charge', 2: 'Take off', 4: 'Take off', 5: 'Dig' };
+const TB = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => $('t' + i)), SPECIAL = { 1: 'Charge', 2: 'Take off', 4: 'Take off', 5: 'Dig' };
 const TLAB = ['', 'Bark', 'Squawk', 'Warn', 'Dive', 'Pinch', 'Grunt', 'Leap', 'Scan', 'Hide', 'Sprint'];
-var tbUpdate = () => { TB[1].textContent = ROLE ? 'Role: ' + ROLES[ROLE] : 'Role'; TB[2].hidden = !ROLE; TB[3].hidden = !ROLE; TB[3].textContent = TLAB[ROLE]; TB[4].hidden = !SPECIAL[ROLE]; TB[4].textContent = SPECIAL[ROLE] || ''; TB[5].hidden = ROLE !== 2; };
+var tbUpdate = () => { TB[1].textContent = ROLE ? 'Role: ' + ROLES[ROLE] : 'Role'; TB[2].hidden = !ROLE; TB[3].hidden = !ROLE; TB[3].textContent = TLAB[ROLE]; TB[4].hidden = !SPECIAL[ROLE]; TB[4].textContent = SPECIAL[ROLE] || ''; TB[5].hidden = ROLE !== 2; TB[7].hidden = ROLE !== 1 && ROLE !== 6; };
 const tbOn = (b, f) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sound(); f(e); });
 tbOn(TB[0], () => { if (STORY.on) return; if (ROLE) setRole(0); vpI = (vpI + 1) % 8; lookAt(...POSES[vpI]); });
 tbOn(TB[1], () => { if (!STORY.on) setRole((ROLE + 1) % ROLES.length); });
@@ -1769,9 +1781,10 @@ tbOn(TB[2], () => { if (ROLE) TPV = !TPV; });
 tbOn(TB[3], () => doCall());
 tbOn(TB[5], () => doPoop());
 tbOn(TB[6], () => setMap((mapMode + 1) % 3));
+tbOn(TB[7], () => doSpin(1));
 tbOn(TB[4], () => { key({ code: 'KeyE', repeat: false }, 1); const up = () => { key({ code: 'KeyE' }, 0); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
 tbUpdate();
-const release = () => { kf = kb = kl = kr = ku = kd = ks = 0; $('dS').className = ''; tId = -1; tN = 0; };
+const release = () => { kz = kx = kf = kb = kl = kr = ku = kd = ks = 0; $('dS').className = ''; tId = -1; tN = 0; };
 const capture = () => { sound(); if (TOUCHUI) return; const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => canvas.requestPointerLock()).catch(() => 0); };
 canvas.addEventListener('click', capture);
 addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } });
