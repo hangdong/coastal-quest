@@ -114,6 +114,24 @@ Some easy first tweaks:
 
 [MIT](LICENSE): free to use, change and share, including in your own projects.
 
+## Story mode: My Journey to The Cove
+
+Pick **Story mode** in the menu for a story written by Anna, Avery, Heidi and Lily, played in eleven short chapters as eleven different animals. A card tells each part in the animal's own words (Enter, Space or a tap carries on), the pink line at the top gives your goal with an arrow and the distance, and your target shows on the map (`N`).
+
+1. **Mom sea lion**: on the beach with baby Henri, visitors crowd round with their flashing phones. When the little girl in green with her sparkly wand reaches out to pet you, bite her (`E`), then swim out to sea.
+2. **Mom**: in the calm sea a gull, a diving pelican, a leopard shark, a leaping dolphin and stingrays go by, until she realises she left her baby behind.
+3. **Baby Henri** (a small sea lion): alone with the humans and their phones, he sets off to find his mom.
+4. **Mom**: people on kayaks and boards follow her, flashing; barking (`B`) does not help. She finds a seagull and barks at him.
+5. **Seagull**: fly after the pelican and poop on him (`P`) to get his attention.
+6. **Pelican**: swoop low over the crowd round the baby sea lion; the humans scatter and Henri bolts into the water.
+7. **Mom**: swim to the seal and bark to ask for her help.
+8. **Seal**: follow the quiet barks to the shore and find Henri.
+9. **Henri**: a big scary animal (the seal) comes for him; run to the shore.
+10. **Seal**: chase after him and bark three times to call his mother.
+11. **Mama sea lion**: swim to Henri and call him: the family is back together.
+
+Free play is still there: the other button, with every animal and viewpoint. `?chapter=N` in the address starts the story at chapter N.
+
 ## Credits
 
 Created as part of FLL team #57171 San Diego Sea Otters, Innovation Project prototype. Based on the open source project [Noniv/abyssal-garden](https://github.com/Noniv/abyssal-garden), with help from the Anthropic AI model Sonnet 5.5.

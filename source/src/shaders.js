@@ -302,8 +302,8 @@ fn spots3(p: vec3f) -> f32 {
 fn partC(ao: f32, sd: f32) -> vec3f {
   let a = fract(sd * 13.7); let b = fract(sd * 7.3 + .31); let c = fract(sd * 3.9 + .7);
   if (ao < .3) { return mix(skinC(a), vec3f(.55, .2, .2), step(.27, ao) * .75); }
-  if (ao < .5) { return topC(b); }
-  if (ao < .7) { return botC(c); }
+  if (ao < .5) { return select(topC(b), vec3f(.08, .55, .18), sd > 40.); }
+  if (ao < .7) { return select(botC(c), vec3f(.1, .6, .2), sd > 40.); }
   if (ao < .85) {   // eyes, brows and noses are dark; hair (.79 and the long hair .8) is black, brown, auburn or blonde
     if (ao < .785) { return vec3f(.02, .015, .01); }
     let h = fract(sd * 17.9 + .2); var hc = vec3f(.03, .022, .016);

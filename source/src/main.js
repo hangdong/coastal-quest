@@ -303,8 +303,8 @@ meshes.push(meshPalm().build(), meshTree(1).build(), meshTree(2).build(), meshBu
   meshPerson(0).build(), meshPerson(1).build(), meshPerson(2).build(), meshPerson(3).build(), meshUmbrella().build(), meshSeaLion(false).build(), meshCaveFrame().build(), meshNest().build());
 const GAR = meshGaribaldi().build(), SNORK = meshPerson(4).build(), LIONSWIM = meshSeaLion(true).build(), SEAL = meshSeal().build(), GULL = meshGull().build(), CHIP = meshChipmunk().build();
 const BOARD = meshSurfboard().build(), SUPB = meshSUPBoard().build(), KAYAK = meshKayak().build(), PAD1 = meshPaddle(false).build(), PAD2 = meshPaddle(true).build(), FOAM = meshFoam().build(), PELICAN = meshPelican().build(), CRAB = meshCrab().build(), BLOB = meshBlob(1, 1).build(), BLOBL = meshBlob(1.9, 0.85).build(), CFISH = meshCaughtFish().build();
-const DROP = meshDrop().build(), SPLAT = meshSplat().build(), DOLPHIN = meshDolphin().build(), LSHARK = meshLeopardShark().build(), RAY = meshStingray().build(), ROCKFISH = meshRockfish().build();
-meshes.push(GAR, SNORK, LIONSWIM, SEAL, GULL, CHIP, BOARD, SUPB, KAYAK, PAD1, PAD2, FOAM, PELICAN, CRAB, BLOB, BLOBL, CFISH, DROP, SPLAT, DOLPHIN, LSHARK, RAY, ROCKFISH);
+const DROP = meshDrop().build(), SPLAT = meshSplat().build(), DOLPHIN = meshDolphin().build(), LSHARK = meshLeopardShark().build(), RAY = meshStingray().build(), ROCKFISH = meshRockfish().build(), WAND = meshWand().build();
+meshes.push(GAR, SNORK, LIONSWIM, SEAL, GULL, CHIP, BOARD, SUPB, KAYAK, PAD1, PAD2, FOAM, PELICAN, CRAB, BLOB, BLOBL, CFISH, DROP, SPLAT, DOLPHIN, LSHARK, RAY, ROCKFISH, WAND);
 let nV = 0, nI = 0;
 for (const m of meshes) { m.v0 = nV; m.i0 = nI; nV += m.nv; nI += m.ib.length; }
 const allV = new Uint8Array(nV * 16), allI = new Uint32Array(nI);
@@ -321,12 +321,12 @@ const drawDeco = (r) => { for (let k = 0; k < nDeco.length; k++) if (nDeco[k]) {
 // Every figure is an actor: a little state machine on the CPU (where it is, what it does, how it reacts to the camera) that
 // writes one instance per frame. The vertex shader poses it (walk cycle, digging, waving, head turn, breathing, swim stroke).
 // slots: 0-3 people (stand, sit, lie, crouch), 4 snorkeler, 5 sea lion on land, 6 sea lion swimming
-const SLM = [meshes[DECO0 + 11], meshes[DECO0 + 12], meshes[DECO0 + 13], meshes[DECO0 + 14], SNORK, meshes[DECO0 + 16], LIONSWIM, SEAL, GULL, CHIP, BOARD, SUPB, KAYAK, PAD1, PAD2, FOAM, PELICAN, CRAB, CFISH, DROP, SPLAT, DOLPHIN, LSHARK, RAY, ROCKFISH];   // 22 the leopard shark, 23 the stingray;   // 21 the dolphin, 19 a dropping, 20 its splat, 18 the pelican's fish, 17 crab, 16 pelican, 10 surfboard, 11 paddle board, 12 kayak, 13 paddle, 14 kayak paddle, 15 spray
+const SLM = [meshes[DECO0 + 11], meshes[DECO0 + 12], meshes[DECO0 + 13], meshes[DECO0 + 14], SNORK, meshes[DECO0 + 16], LIONSWIM, SEAL, GULL, CHIP, BOARD, SUPB, KAYAK, PAD1, PAD2, FOAM, PELICAN, CRAB, CFISH, DROP, SPLAT, DOLPHIN, LSHARK, RAY, ROCKFISH, WAND];   // 25 the little girl's wand   // 22 the leopard shark, 23 the stingray;   // 21 the dolphin, 19 a dropping, 20 its splat, 18 the pelican's fish, 17 crab, 16 pelican, 10 surfboard, 11 paddle board, 12 kayak, 13 paddle, 14 kayak paddle, 15 spray
 const NACT = Wd.actors.length, SLI = SLM.map(() => new Float32Array(NACT * 12)), SLN = new Uint32Array(SLM.length);
 const SLB = SLM.map(() => device.createBuffer({ size: NACT * 48, usage: BU.VERTEX | BU.COPY_DST }));
 const drawActors = (r) => { for (let s = 0; s < SLM.length; s++) if (SLN[s]) { r.setVertexBuffer(1, SLB[s]); r.drawIndexed(SLM[s].ib.length, SLN[s], SLM[s].i0, SLM[s].v0, 0); } };
 const ACT = Wd.actors.map((a) => ({ k: a.k, pose: a.pose || 0, hpose: a.pose || 0, x: a.x, z: a.z, y: 0, yaw: a.yaw, hx: a.x, hz: a.z, hyaw: a.yaw, sc: a.sc, seed: a.seed, ph: a.seed * 6, amt: 0, st: a.st !== undefined ? a.st : a.walk ? 4 : 0, tm: 0, high: a.high, lift: a.lift || 0, wx: a.x, wz: a.z, y0: a.y0, hy: 0, fish: 0, caught: 0, dig: 0, cl: 0, ft: 0, fx: 0, fz: 0, vc: 25 + a.seed * 70, vol: 0, vtm: 0, roll: 0, pk: 0, pk2: 0, fy: 10, dir: 1, sp: 0, mx: 0, mz: 1, cd: a.k === 'F' ? 0 : 4 + a.seed * 10, al: -1,
-  w: a.walk, wt: 0, hd: a.yaw, mood: 0, seen: 0, bc: 0, bk: 0, hit: 0, lg: 0, pup: a.k === 'L' && a.sc < 0.7, ab: 0, wq: 0, tx: a.x, tz: a.z, dv: a.seed * 20, ret: 0, away: 0, idle: 0, mv: 0, pitch: 0, home: a.k === 'L', ox: a.cx, oz: a.cz, orad: a.r, odir: a.dir, ang: a.a0 }));
+  w: a.walk, wt: 0, hd: a.yaw, mood: 0, seen: 0, bc: 0, bk: 0, hit: 0, lg: 0, pup: a.k === 'L' && a.sc < 0.7, ab: 0, wq: 0, tx: a.x, tz: a.z, dv: a.seed * 20, ret: 0, away: 0, idle: 0, mv: 0, pitch: 0, home: a.k === 'L', girl: a.girl, sm: 0, ox: a.cx, oz: a.cz, orad: a.r, odir: a.dir, ang: a.a0 }));
 let ACTINIT = false; // the collision grid is read the first time the actors update
 const wlX = (z) => 130 + 14 * (1 - min(z * z / 1600, 1)); // x of the waterline at z (see the beach in W_DENS)
 const turnTo = (a, to, rate, dt) => { let d = to - a.yaw; d = atan2(sin(d), cos(d)); const m = rate * dt; a.yaw += d < -m ? -m : d > m ? m : d; };
@@ -646,7 +646,8 @@ function updGuard(a, dt, px, pz, py) {
 function steerWater(a, tx, tz, sp, rate, dt) { angTo(a, atan2(tz - a.z, tx - a.x), rate, dt); a.x += cos(a.hd) * sp * dt; a.z += sin(a.hd) * sp * dt; }
 function updPaddler(a, dt) { // kayak (K) and paddle board (U)
   a.tm -= dt; if (a.tm < 0 || hypot(a.wx - a.x, a.wz - a.z) < 4) { a.wx = rr(58, 90); a.wz = rr(-44, 58); a.tm = 14 + rnd() * 10; }
-  const sp = a.k === 'K' ? 1.15 : 0.8;
+  let sp = a.k === 'K' ? 1.15 : 0.8;
+  if (STORY.follow) { const d = hypot(AV.x - a.x, AV.z - a.z); a.wx = AV.x + cos(a.seed * 40) * 6; a.wz = AV.z + sin(a.seed * 40) * 6; sp = d > 8 ? 2.6 : 0.5; }
   steerWater(a, a.wx, a.wz, sp, 0.5, dt);
   a.ph += dt * (a.k === 'K' ? 3.4 : 2.4);
   a.y = -0.05 + 0.02 * sin(F[TIME] * 1.3 + a.seed * 9); a.yaw = atan2(-sin(a.hd), cos(a.hd));
@@ -688,6 +689,7 @@ function emitCraft(a) {
 // ---------------------------------------------------------------- roles: swim as yourself, or be a sea lion, a gull or the lifeguard
 // T changes role, V swaps between the chase camera and the animal's own eyes, B calls: a bark, a squawk, or the lifeguard's warning.
 const ROLES = ['Swimmer', 'Sea lion', 'Gull', 'Lifeguard', 'Pelican', 'Crab', 'Seal', 'Dolphin', 'Leopard shark', 'Stingray', 'Kayaker'], CALLS = ['', 'bark  ·  E charge and bite', 'squawk  ·  P drop a dropping', 'warn the visitors', 'plunge-dive for fish', 'pinch  ·  E dig in / out', 'grunt', 'leap out of the sea  ·  swim into fish to eat them', 'scan the sea floor for hidden prey  ·  swim into it to eat it', 'hide under the sand (or come out)  ·  anyone close by gets stung  ·  E / Q rise and sink', 'paddle hard for a few seconds'];
+var STORY = { on: false, card: false, calls: 0, follow: false, flash: false, tgt: null, hum: { x: 0, z: 0 }, ch: -1, free: false };
 let ROLE = 0, TPV = true, swapped = false, score = 0, callCd = 0, callT = 0, fishCaught = 0, pinched = 0;
 const PL = new Float64Array(3), EY = new Float64Array(3), DV = new Float64Array(7);
 // avatar: mode 0 on the ground (sea lion on land, gull walking), 1 in the water (swimming, floating), 2 in the air (gull)
@@ -695,7 +697,7 @@ const AV = { x: 0, y: 0, z: 0, hd: PI, pitch: 0, roll: 0, sp: 0, ph: 0, mode: 0,
 const HUDR = document.createElement('div');
 HUDR.style.cssText = 'position:fixed;top:1em;left:50%;transform:translateX(-50%);padding:.35em .9em;background:#0008;color:#e8fbff;font:600 .85em system-ui,sans-serif;border-radius:2em;pointer-events:none;z-index:5;white-space:nowrap';
 document.body.append(HUDR);
-function roleHud() { if (typeof tbUpdate === 'function') tbUpdate(); HUDR.textContent = ROLES[ROLE] + (TOUCHUI ? '' : ROLE ? '  ·  T next role  ·  V view  ·  B ' + CALLS[ROLE] : '  ·  T: play as an animal or the lifeguard') + (ROLE === 3 ? '  ·  visitors turned back: ' + score : '') + (ROLE === 4 ? '  ·  fish caught: ' + fishCaught : '') + (ROLE === 2 ? '  ·  hits: ' + poopHits : '') + (ROLE === 5 ? '  ·  people pinched: ' + pinched : '') + (ROLE === 7 ? '  ·  fish eaten: ' + dolphFish : '') + (ROLE === 8 ? '  ·  prey eaten: ' + sharkEaten : '') + (ROLE === 9 ? '  ·  people stung: ' + stung : ''); }
+function roleHud() { if (typeof tbUpdate === 'function') tbUpdate(); HUDR.textContent = (STORY.on && STORY.who || ROLES[ROLE]) + (TOUCHUI || STORY.on ? '' : ROLE ? '  ·  T next role  ·  V view  ·  B ' + CALLS[ROLE] : '  ·  T: play as an animal or the lifeguard') + (ROLE === 3 ? '  ·  visitors turned back: ' + score : '') + (ROLE === 4 ? '  ·  fish caught: ' + fishCaught : '') + (ROLE === 2 ? '  ·  hits: ' + poopHits : '') + (ROLE === 5 ? '  ·  people pinched: ' + pinched : '') + (ROLE === 7 ? '  ·  fish eaten: ' + dolphFish : '') + (ROLE === 8 ? '  ·  prey eaten: ' + sharkEaten : '') + (ROLE === 9 ? '  ·  people stung: ' + stung : ''); }
 function setRole(r) {
   if (ROLE === 0) { DV[0] = F[CX]; DV[1] = F[CY]; DV[2] = F[CZ]; DV[3] = F[YAW]; DV[4] = F[PIT]; DV[5] = walk ? 1 : 0; DV[6] = above ? 1 : 0; }
   ROLE = r; perchOn = r === 2 || r === 4; walk = above = false; F[VX] = F[VY] = F[VZ] = 0; TPV = true; swapped = false; AV.vx = AV.vy = AV.vz = AV.sp = AV.mv = AV.pitch = AV.roll = 0;
@@ -800,7 +802,7 @@ const toast = (t) => { CAPT.textContent = t; CAPT.style.opacity = 1; clearTimeou
 // the baby sea lion that tags along behind you when you are a sea lion: on the sand, in the water, and out again
 const BB = { x: 0, y: 0, z: 0, hd: PI, mode: 0, ph: 0, mv: 0, pitch: 0, cd: 3 };
 function updBaby(dt) {
-  if (ROLE !== 1) return;
+  if (ROLE !== 1 || STORY.on) return;
   const A = AV, tx = A.x - cos(A.hd) * 1.7 - sin(A.hd) * 0.6, tz = A.z - sin(A.hd) * 1.7 + cos(A.hd) * 0.6, dx = tx - BB.x, dz = tz - BB.z, dd = hypot(dx, dz);
   if (dd > 30) { BB.x = tx; BB.z = tz; BB.mode = A.mode; BB.y = A.y; return; }
   BB.mv = 0;
@@ -1015,7 +1017,7 @@ function kayakMove(dt, yaw, mf, fast) {
 let camClose = false, bitten = 0;
 function placeCamera() {
   const pit = F[PIT], yw = F[YAW], cp = cos(pit), fx = cp * sin(yw), fy = sin(pit), fz = -cp * cos(yw);
-  const D = ROLE === 5 ? 1.9 : ROLE === 7 ? 6 : ROLE === 8 ? 5 : ROLE === 9 ? 4 : ROLE === 10 ? 7 : ROLE === 6 ? 3 : ROLE === 4 ? 5 : ROLE === 2 ? 4.2 : ROLE === 1 ? 3.6 : 3.2, up = 0.5, ex = F[CX], ey = F[CY], ez = F[CZ];
+  const D = ROLE === 1 && AV.pup ? 2.3 : ROLE === 5 ? 1.9 : ROLE === 7 ? 6 : ROLE === 8 ? 5 : ROLE === 9 ? 4 : ROLE === 10 ? 7 : ROLE === 6 ? 3 : ROLE === 4 ? 5 : ROLE === 2 ? 4.2 : ROLE === 1 ? 3.6 : 3.2, up = 0.5, ex = F[CX], ey = F[CY], ez = F[CZ];
   let t = D;
   for (let s = 0.5; s <= D; s += 0.5) if (sdp(ex - fx * s, ey - fy * s + up * s / D, ez - fz * s) > -0.4) { t = max(s - 0.5, 0.3); break; }
   EY[0] = ex; EY[1] = ey; EY[2] = ez; camClose = t < 1.1; F[CX] = ex - fx * t; F[CY] = ey - fy * t + up * t / D; F[CZ] = ez - fz * t; swapped = true;
@@ -1063,7 +1065,7 @@ function emitAvatar() {
   const A = AV;
   if (ROLE === 1) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
-    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), 1.1, 11); else emit(6, A.x, A.y, A.z, yaw, A.pitch, 0, 0.4, A.ph, 1, 1.1, 11);
+    if (A.mode === 0) emit(5, A.x, A.y, A.z, yaw, 0, 0, A.pup ? 0.62 : 0.4, A.ph, A.chg > 0 || A.biteT > 0 ? 2 + (A.biteT > 0 ? 0.99 : 0.5) : A.alert * 0.49 + (A.mv ? 0.5 : 0), A.pup ? 0.55 : 1.1, 11); else emit(6, A.x, A.y, A.z, yaw, A.pitch, 0, A.pup ? 0.62 : 0.4, A.ph, 1, A.pup ? 0.55 : 1.1, 11);
   } else if (ROLE === 6) {
     const yaw = atan2(-sin(A.hd), cos(A.hd));
     if (A.mode === 0) emit(7, A.x, A.y + 0.1, A.z, yaw, 0, 0, 10.4, A.ph, 3 + (A.mv ? 0.99 : 0), 1.1, 11); else emit(7, A.x, A.y, A.z, yaw, A.pitch, 0, 10.4, A.ph, 1, 1.1, 11);
@@ -1094,6 +1096,7 @@ function emitAvatar() {
 }
 // visitors: wander over to the sea lions (1), until somebody warns them off (2) or they get too close and the sea lions bolt (3)
 function updVisitor(a, dt, px, pz, py) {
+  if (a.sm) { storyHuman(a, dt); return; }
   let sp = 0; a.tm -= dt;
   if (a.st === 0) { if (a.tm < 0) { a.st = 1; a.sc2 = 0; } }
   else if (a.st === 1) {
@@ -1115,6 +1118,7 @@ function warnVisitors(x, z, r, mine) {
 roleHud();
 function doCall() {
   if (callCd > 0 || !ROLE) return;
+  if (STORY.on) STORY.calls++;
   if (ROLE === 1) { callCd = 1; if (BARK) BARK(0, 0.7, 0); for (const b of ACT) if ((b.k === 'P' || b.k === 'V') && b.pose !== 2 && hypot(b.x - AV.x, b.z - AV.z) < 22) { crabPinchPerson(b, AV.x, AV.z); b.ft = 3 + rnd() * 1.5; } }
   else if (ROLE === 2) { callCd = 1; if (BARK) BARK(0, 0.35, 4); }
   else if (ROLE === 6) { callCd = 1.5; if (BARK) BARK(0, 0.2, 0); }
@@ -1304,8 +1308,9 @@ function updateActors(dt) {
     f[o] = a.x; f[o + 1] = a.y + (k === 'P' && a.st === 0 && a.pose === a.hpose ? a.lift : 0); f[o + 2] = a.z; f[o + 3] = a.sc;
     f[o + 8] = k === 'P' || k === 'N' || k === 'V' ? 10 : k === 'G' ? 13 : k === 'C' ? 14 : 11; f[o + 9] = a.seed; f[o + 10] = a.ph;
     f[o + 11] = k === 'P' ? a.pose + a.amt * 0.99 : k === 'V' ? a.amt * 0.99 : k === 'N' ? 4 + a.amt * 0.99 : k === 'L' ? (a.st >= 3 ? 2 + a.lg * 0.99 : a.amt * 0.49 + (a.mv ? 0.5 : 0)) : k === 'G' ? (a.st >= 2 ? 1 + a.amt * 0.99 : a.pk * 0.49 + (a.mv ? 0.5 : 0)) : k === 'C' ? a.pose + a.amt * 0.99 : 1;
+    if (a.girl) emitWand(a);
   }
-  emitNest(); emitPoop(dt); emitAvatar(); emitPrey(dt); emitBPrey(dt); updBaby(dt); emitSplashes(dt); addBlobs();
+  emitNest(); emitPoop(dt); emitAvatar(); emitPrey(dt); emitBPrey(dt); emitStory(dt); updBaby(dt); emitSplashes(dt); addBlobs();
   for (let s = 0; s < SLM.length; s++) if (SLN[s]) Q.writeBuffer(SLB[s], 0, SLI[s], 0, SLN[s] * 12);
 }
 const ibChunk = Wd.chunks.map((c) => buf(c.data, BU.VERTEX)), ibProp = Wd.props.map((c) => buf(c.data, BU.VERTEX));
@@ -1613,6 +1618,7 @@ function frame(now) {
   F[TIME] += dt;
   if (swapped) { F[CX] = EY[0]; F[CY] = EY[1]; F[CZ] = EY[2]; swapped = false; }
   callCd -= dt; callT -= dt;
+  if (STORY.card) { kf = kb = kl = kr = ku = kd = 0; mdx = mdy = 0; }
   {
     // touch: holding the finger away from where it went down keeps turning, like a joystick
     if (tId >= 0) {
@@ -1663,7 +1669,7 @@ function frame(now) {
   }
   PL[0] = F[CX]; PL[1] = F[CY]; PL[2] = F[CZ];
   if (ROLE === 3) { const spd = hypot(F[VX], F[VZ]); AV.ph += spd * 4.2 * dt; if (spd > 0.4) AV.yawp = atan2(F[VX], F[VZ]); }
-  updateActors(dt);
+  updateActors(dt); storyFrame(dt);
   if (ROLE && TPV) placeCamera();
   drawMap(); render();
   if (hud) {
@@ -1710,6 +1716,7 @@ function drawMap() {
   const tag = (t, x, y) => { MC.strokeStyle = '#000b'; MC.strokeText(t, x, y); MC.fillStyle = '#fff'; MC.fillText(t, x, y); };
   if (mapMode === 2) { tag('SEA', X(-60), Z(0)); tag('BEACH', X(136), Z(-58)); tag('CLIFFS', X(176), Z(70)); }
   for (const b of ACT) if (b.k === 'L' && !b.pup) { MC.fillStyle = '#7a4a1e'; MC.beginPath(); MC.arc(X(b.x), Z(b.z), S / 120, 0, TAU); MC.fill(); }
+  if (STORY.on && STORY.tgt) { const t = STORY.tgt, p = 1 + 0.25 * sin(F[TIME] * 5); MC.fillStyle = '#ff3b6b'; MC.strokeStyle = '#fff'; MC.lineWidth = S / 170; MC.beginPath(); MC.arc(X(t.x), Z(t.z), S / 40 * p, 0, TAU); MC.fill(); MC.stroke(); }
   if (ROLE === 8) { for (const f of BPREY) if (f.rv > 0) { MC.fillStyle = f.crab ? '#ff8a3a' : '#e8f4ff'; MC.beginPath(); MC.arc(X(f.x), Z(f.z), S / 120, 0, TAU); MC.fill(); } }
   if (ROLE === 7) { MC.fillStyle = '#e8f4ff'; for (const f of PREY) { MC.beginPath(); MC.arc(X(f.x), Z(f.z), S / 170, 0, TAU); MC.fill(); } }
   POSES.forEach((q, i) => { MC.fillStyle = '#ffd24a'; MC.beginPath(); MC.arc(X(q[0]), Z(q[2]), S / 46, 0, TAU); MC.fill(); MC.fillStyle = '#222'; MC.fillText(i + 1, X(q[0]), Z(q[2]) + 1); });
@@ -1722,6 +1729,7 @@ setMap(1);
 
 // ---------------------------------------------------------------- input
 const key = (e, v) => {
+  if (v && !e.repeat && (e.code === 'Enter' || e.code === 'Space')) { if (STORY.card) { closeCard(); return; } if (STORY.done) { advanceStory(); return; } }
   switch (e.code) {
     case 'KeyW': kf = v; break; case 'KeyS': kb = v; break; case 'KeyA': kl = v; break; case 'KeyD': kr = v; break;
     case 'KeyE': ku = v; if (v && !e.repeat && ROLE === 5) AV.digT = AV.digT ? 0 : 1; if (v && !e.repeat && ROLE === 1 && AV.mode === 0 && !(AV.chg > 0)) { AV.chg = 1.6; if (BARK) BARK(0, 0.8, 1); } break; case 'KeyQ': kd = v; break; case 'ShiftLeft': case 'ShiftRight': ks = v; break;
@@ -1729,12 +1737,12 @@ const key = (e, v) => {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
       else if (e.code === 'KeyM') mute();
       else if (e.code === 'KeyN') setMap((mapMode + 1) % 3);
-      else if (e.code === 'KeyT') setRole((ROLE + 1) % ROLES.length);
+      else if (e.code === 'KeyT') { if (!STORY.on) setRole((ROLE + 1) % ROLES.length); }
       else if (e.code === 'KeyV') { if (ROLE) TPV = !TPV; }
       else if (e.code === 'KeyB') doCall();
       else if (e.code === 'KeyP') doPoop();
       else if (e.code === 'Escape') ui(true);
-      else if (e.code >= 'Digit1' && e.code <= 'Digit8') { if (ROLE) setRole(0); vpI = e.code.charCodeAt(5) - 49; lookAt(...POSES[vpI]); }
+      else if (e.code >= 'Digit1' && e.code <= 'Digit8') { if (STORY.on) return; if (ROLE) setRole(0); vpI = e.code.charCodeAt(5) - 49; lookAt(...POSES[vpI]); }
     }
   }
 };
@@ -1755,8 +1763,8 @@ const TB = [1, 2, 3, 4, 5, 6, 7].map((i) => $('t' + i)), SPECIAL = { 1: 'Charge'
 const TLAB = ['', 'Bark', 'Squawk', 'Warn', 'Dive', 'Pinch', 'Grunt', 'Leap', 'Scan', 'Hide', 'Sprint'];
 var tbUpdate = () => { TB[1].textContent = ROLE ? 'Role: ' + ROLES[ROLE] : 'Role'; TB[2].hidden = !ROLE; TB[3].hidden = !ROLE; TB[3].textContent = TLAB[ROLE]; TB[4].hidden = !SPECIAL[ROLE]; TB[4].textContent = SPECIAL[ROLE] || ''; TB[5].hidden = ROLE !== 2; };
 const tbOn = (b, f) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sound(); f(e); });
-tbOn(TB[0], () => { if (ROLE) setRole(0); vpI = (vpI + 1) % 8; lookAt(...POSES[vpI]); });
-tbOn(TB[1], () => setRole((ROLE + 1) % ROLES.length));
+tbOn(TB[0], () => { if (STORY.on) return; if (ROLE) setRole(0); vpI = (vpI + 1) % 8; lookAt(...POSES[vpI]); });
+tbOn(TB[1], () => { if (!STORY.on) setRole((ROLE + 1) % ROLES.length); });
 tbOn(TB[2], () => { if (ROLE) TPV = !TPV; });
 tbOn(TB[3], () => doCall());
 tbOn(TB[5], () => doPoop());
@@ -1792,12 +1800,12 @@ const ui = (m) => {
   if (m) { release(); setTimeout(() => menu && bDive.focus(), 100); } else document.activeElement.blur();
 };
 const go = () => {
-  sound(); ui(false); bDive.textContent = 'Resume';
+  sound(); ui(false);
   // phones: go fullscreen and ask for landscape; where that is refused the CSS rotation still applies
   if (mob) document.documentElement.requestFullscreen?.()?.then(() => screen.orientation.lock('landscape')).catch(() => 0);
   if (!mob) capture();
 };
-bDive.onclick = go; $('o').onclick = () => ui(true);
+bDive.onclick = () => { if (STORY.on) endStory(); STORY.free = true; labelMenu(); go(); }; $('sm').onclick = () => { if (!STORY.on) startStory(); labelMenu(); go(); }; $('o').onclick = () => ui(true);
 // detail buttons: the current level is lit, the others reload the page with theirs
 $('q').querySelectorAll('button').forEach((b, i) => { if (i === 2 - LV) b.className = 'on'; else b.onclick = () => { keep('cq', 2 - i); location.reload(); }; });
 document.addEventListener('pointerlockchange', () => ui(!document.pointerLockElement));

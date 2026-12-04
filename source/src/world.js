@@ -427,6 +427,7 @@ function makeWorld(D, T, flyPts, POSES) {
   for (const [x, z, sd] of [[127, 10, 0.12], [126, 19, 0.37], [129, 23, 0.58], [125, 4, 0.81], [128, 15, 0.23], [130, 8, 0.66]]) actors.push({ k: 'Y', x, z, yaw: sd * 6, sc: 2.2, seed: sd });
   // visitors who now and then wander over to the sea lions, until someone tells them to keep away
   for (const q of [[152, 0, 0], [154, 2, 0], [150, 3, 0], [155, -2, 1]]) actors.push({ k: 'V', pose: 0, x: q[0], z: q[1], yaw: seaA, sc: q[2] ? KID * 1.15 : ad(), seed: rnd() });
+  actors.push({ k: 'V', pose: 0, x: 153, z: 8, yaw: seaA, sc: KID * 1.15, seed: 40.5, girl: 1 });   // the little girl in green with a toy wand (seed >= 40 is the green outfit)
   // pelicans: two on the cliff, one on a sea stack, two afloat and one in the air, all of them fishing now and then (seed >= 5 marks a pelican)
   for (const q of [[174.4, 30, 12], [123.6, 43.4, 12], [101, -70, 8]]) actors.push({ k: 'Q', x: q[0], z: q[1], yaw: rnd() * TAU, sc: 1.25, seed: 5 + rnd(), st: 0, y0: q[2] });
   for (const q of [[118, -28], [110, 22]]) actors.push({ k: 'Q', x: q[0], z: q[1], yaw: rnd() * TAU, sc: 1.25, seed: 5 + rnd(), st: 1, y0: 4 });
@@ -1120,6 +1121,13 @@ function meshRockfish() {
     ball(m, [0.2, 0.035, 0.032 * s], 0.012, 0.95, 1, 2);
     blade(m, [[0.08, -0.03, 0.04 * s], [0.04, -0.06, 0.09 * s], [0.0, -0.08, 0.12 * s]], [0.04, 0.055, 0.02], 0.004, 0.1, 3);
   }
+  return m;
+}
+// the little girl's toy wand, +z forward like the people: a thin stick with a star at the tip
+function meshWand() {
+  const m = new Mesh();
+  limb(m, [[0, 0, -0.05], [0, 0.1, 0.25], [0, 0.16, 0.42]], [0.011, 0.009, 0.007], AUX.bright, 6, 2);
+  ball(m, [0, 0.18, 0.45], 0.04, 0.985, 1, 2);
   return m;
 }
 // a gull, +x forward, feet at y = 0; wings spread (the shader folds them on the ground and flaps them in flight)
